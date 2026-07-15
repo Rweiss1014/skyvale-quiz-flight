@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyvale — Trial of the Falling Waters</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A tiny eLearning dragon-flight game: answer questions by flying through rings and breathing fire on banners. No pauses, no popup quizzes.">
+<meta property="og:title" content="Skyvale — Trial of the Falling Waters">
+<meta property="og:description" content="Answer questions by flying a dragon through glyph rings and burning the right banner. A no-popups learning game experiment.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#0a1520;
+               font-family:'Segoe UI', system-ui, sans-serif; }
+  #c { position:fixed; inset:0; display:block; }
+  .hud { position:fixed; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.6);
+         user-select:none; pointer-events:none; }
+  .serif { font-family:Georgia, 'Times New Roman', serif; }
+  #quest { top:16px; left:50%; transform:translateX(-50%); max-width:64vw;
+           font-size:24px; letter-spacing:.03em; text-align:center; line-height:1.35;
+           color:#fdf3d8; background:rgba(8,18,16,.9);
+           padding:14px 32px; border-radius:16px;
+           border:1px solid rgba(255,236,170,.45); }
+  #score { top:16px; right:22px; font-size:15px; color:#ffe9a8;
+           background:rgba(10,25,20,.5); padding:7px 16px; border-radius:999px;
+           border:1px solid rgba(255,236,170,.3); }
+  #stats { left:22px; bottom:20px; font-size:13px; color:#dff0ff; opacity:.9;
+           line-height:1.7; }
+  #groundhint { bottom:76px; left:50%; transform:translateX(-50%);
+     font-size:15px; color:#d8f2d8; letter-spacing:.1em;
+     background:rgba(10,25,20,.5); padding:6px 20px; border-radius:999px;
+     border:1px solid rgba(180,255,200,.3); display:none; }
+  #burnwrap { bottom:76px; left:50%; transform:translateX(-50%); width:280px;
+              display:none; }
+  #burnwrap .lbl { text-align:center; color:#ffd9a0; font-size:13px;
+                   letter-spacing:.2em; margin-bottom:4px; }
+  #burnbar { height:10px; border-radius:6px; background:rgba(0,0,0,.45);
+             border:1px solid rgba(255,180,80,.5); overflow:hidden; }
+  #burnfill { height:100%; width:0%; border-radius:6px;
+              background:linear-gradient(90deg,#ff7b2d,#ffd54a); }
+  #msg { top:19%; left:50%; transform:translateX(-50%); text-align:center;
+         font-size:38px; font-weight:700; color:#ffe9a8; opacity:0;
+         transition:opacity .5s; white-space:nowrap;
+         text-shadow:0 2px 4px rgba(0,0,0,.9), 0 0 26px rgba(255,200,80,.5),
+                     0 4px 18px rgba(0,0,0,.8); }
+  #submsg { top:27.5%; left:50%; transform:translateX(-50%); text-align:center;
+            font-size:16px; color:#f2ffe9; opacity:0; transition:opacity .5s;
+            width:max-content; max-width:70vw; background:rgba(8,18,16,.78);
+            padding:7px 20px; border-radius:999px;
+            border:1px solid rgba(255,236,170,.28); }
+  #toast { bottom:140px; left:50%; transform:translateX(-50%); max-width:560px;
+           text-align:center; font-size:15px; line-height:1.5; padding:12px 22px;
+           border-radius:12px; opacity:0; transition:opacity .4s; }
+  #toast.good { background:rgba(20,70,35,.85); border:1px solid #7de89a; color:#dfffe8; }
+  #toast.bad  { background:rgba(80,25,20,.85); border:1px solid #ff9a80; color:#ffe4dc; }
+  #help { right:22px; bottom:20px; font-size:12.5px; color:#cfe3f5;
+          opacity:.85; text-align:right; line-height:1.8; }
+  kbd { background:rgba(255,255,255,.14); border-radius:4px; padding:1px 7px;
+        font-family:inherit; border:1px solid rgba(255,255,255,.2); }
+  #overlay { position:fixed; inset:0; display:flex; flex-direction:column;
+             align-items:center; justify-content:center; text-align:center;
+             background:radial-gradient(ellipse at 50% 40%, rgba(12,40,46,.8), rgba(4,14,20,.95));
+             color:#fff; transition:opacity .8s; z-index:5; }
+  #overlay.hidden { opacity:0; pointer-events:none; }
+  #overlay h1 { font-size:48px; margin:0 0 6px; color:#fdf3d8;
+                letter-spacing:.12em; font-weight:700;
+                text-shadow:0 0 34px rgba(120,220,190,.5); }
+  #overlay h2 { font-size:16px; font-weight:500; color:#a8dcc8;
+                margin:0 0 30px; letter-spacing:.3em; }
+  #overlay .ctl { font-size:14.5px; color:#d7e8f2; line-height:2.05;
+                  margin-bottom:30px; }
+  #press { font-size:21px; color:#ffe9a8; animation:pulse 1.6s infinite; }
+  #touchnote { display:none; margin-top:18px; font-size:13.5px; color:#ffb46a; }
+  @media (pointer:coarse) { #touchnote { display:block; } }
+  @keyframes pulse { 50% { opacity:.35; } }
+  #vignette { position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 62%, rgba(6,14,18,.5) 100%); }
+  #legend { top:50%; left:22px; transform:translateY(-50%); display:none; }
+  #legend .row { display:flex; align-items:center; gap:12px; max-width:340px;
+                 background:rgba(8,18,16,.88); border:1px solid rgba(255,236,170,.3);
+                 border-radius:12px; padding:8px 18px 8px 8px; margin-bottom:10px;
+                 transition:transform .15s, border-color .15s, box-shadow .15s; }
+  #legend .row.hi { border-color:#fff; box-shadow:0 0 18px rgba(255,255,255,.4); transform:scale(1.04); }
+  #legend .chip { width:42px; height:42px; flex:none; background-size:cover; }
+  #legend .txt { font-size:20px; line-height:1.3; color:#fdf3d8; }
+  #legend.pulse .row { animation:legendPulse .5s ease; }
+  @keyframes legendPulse { 0%{ transform:scale(1); } 40%{ transform:scale(1.07); } 100%{ transform:scale(1); } }
+
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div class="hud serif" id="quest">…</div>
+<div class="hud" id="score">SCORE 0</div>
+<div class="hud" id="stats"></div>
+<div class="hud serif" id="legend"></div>
+<div class="hud serif" id="groundhint">ON THE GROUND —
+  <b style="color:#ffe9a8">SPACE</b> or run with <b style="color:#ffe9a8">W</b> to take off</div>
+<div class="hud serif" id="burnwrap">
+  <div class="lbl" id="burnlbl">DRAGONFIRE</div>
+  <div id="burnbar"><div id="burnfill"></div></div>
+</div>
+<div class="hud serif" id="msg"></div>
+<div class="hud" id="submsg"></div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="help">
+  <kbd>W/S</kbd> climb / dive &nbsp; <kbd>A/D</kbd> turn<br>
+  <kbd>SPACE</kbd> flap — speed &amp; take-off &nbsp; <kbd>SHIFT</kbd> glide slow<br>
+  <kbd>F</kbd> dragonfire &nbsp; <kbd>Q</kbd> re-read question &nbsp; <kbd>N</kbd> narration (off) &nbsp; <kbd>R</kbd> restart
+</div>
+<div id="overlay">
+  <h1 class="serif">SKYVALE</h1>
+  <h2 class="serif">TRIAL OF THE FALLING WATERS</h2>
+  <div class="ctl">
+    Each gate asks a question — <b style="color:#ffe9a8">fly through the ring with the right answer</b>.<br>
+    Then <b style="color:#ffb46a">burn the banner with the correct answer</b> using dragonfire,<br>
+    and land upon the <b style="color:#9be8b0">flower circle</b> of the high plateau.<br>
+    <span id="goalline">Score <b id="goalpts" style="color:#ffe9a8">300</b> or more to pass — </span>first-try answers build a <b style="color:#ffb46a">flame streak</b> for bonus points.<br>
+    The full question always waits in the legend at left — press <b style="color:#ffe9a8">N</b> for spoken narration, <b style="color:#ffe9a8">Q</b> to re-read.
+  </div>
+  <div id="press" class="serif">PRESS ENTER TO TAKE FLIGHT</div>
+  <div id="touchnote">Heads up — this demo needs a desktop or laptop with a keyboard.</div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Skyvale LMS build — fully client-side. The arcade flight model from
+   server.py is ported here verbatim (same constants, same fixes); the
+   learning layer replaces plain rings with answer gates and the beacon
+   with an answer-banner burn. Score + completion go to the LMS bridge.
+   ===================================================================== */
+
+// ------------------------------------------------------------ questions
+const FALLBACK_CONFIG = {
+  title: 'Skyvale: Trial of the Falling Waters',
+  passingScore: 300,
+  gates: [
+    { q: 'A learner keeps failing the same quiz. Best first move?',
+      answers: ['Review the content design', 'Make the quiz easier'], correct: 0,
+      why: 'Repeated failure usually signals a content or practice gap, not a difficulty problem.' },
+    { q: 'Feedback works best when it is…',
+      answers: ['Immediate & specific', 'Saved for later', 'Only positive'], correct: 0,
+      why: 'Timely, specific feedback lets learners correct course while context is fresh.' },
+    { q: 'Spacing practice over time beats cramming.',
+      answers: ['True', 'False'], correct: 0,
+      why: 'Spaced retrieval strengthens long-term retention.' },
+  ],
+  fire: { q: 'Which measure tells you training actually changed behavior?',
+    answers: ['Completion rate', 'On-the-job application', 'Smile-sheet scores'], correct: 1,
+    why: 'Transfer to the job is the real signal; completions and reactions are proxies.' },
+};
+let CFG = FALLBACK_CONFIG;
+
+// answer presentation identity (world glyph + legend chip) — not in config.json
+const ANSWER_IDENT = [
+  { letter:'A', shape:'triangle', hex:0xff6b5c, css:'#ff6b5c' },
+  { letter:'B', shape:'diamond',  hex:0x36d6c8, css:'#36d6c8' },
+  { letter:'C', shape:'circle',   hex:0xffcf4a, css:'#ffcf4a' },
+  { letter:'D', shape:'square',   hex:0x5fd06a, css:'#5fd06a' },
+];
+
+// ------------------------------------------------------------ LMS bridge
+const LMS = {
+  send(vars){
+    try {
+      const player = window.parent.GetPlayer && window.parent.GetPlayer();
+      if (player) for (const [k, v] of Object.entries(vars)) player.SetVar(k, v);
+    } catch (e) { /* not inside Storyline */ }
+    try {
+      const api = (function find(w){ for(let i=0;i<8;i++){ if(w.API || w.API_1484_11) return w.API || w.API_1484_11; if(w===w.parent) break; w=w.parent; } return null; })(window);
+      if (api && vars.GameComplete !== undefined){
+        const status = vars.GamePassed === undefined ? 'completed'
+                     : (vars.GamePassed ? 'passed' : 'failed');
+        if (api.LMSSetValue){ api.LMSSetValue('cmi.core.score.raw', String(vars.GameScore ?? 0));
+          if (vars.GameComplete) api.LMSSetValue('cmi.core.lesson_status', status);
+          api.LMSCommit(''); }
+        else if (api.SetValue){ api.SetValue('cmi.score.raw', String(vars.GameScore ?? 0));
+          if (vars.GameComplete){ api.SetValue('cmi.completion_status', 'completed');
+            if (vars.GamePassed !== undefined)
+              api.SetValue('cmi.success_status', vars.GamePassed ? 'passed' : 'failed'); }
+          api.Commit(''); }
+      }
+    } catch (e) { /* no SCORM API */ }
+    console.log('[LMS]', vars);
+  }
+};
+
+// -------------------------------------------------- stealth telemetry (Wave 2)
+// instruments what already happens — decision latency, aim corrections, wrong
+// attempts — reported additively as GameTelemetry; never folded into the
+// score. The `echo` field per item is kept for JSON-shape stability but the
+// echo trial itself is disabled for this demo build (see pickEchoItems).
+const telemetry = (() => {
+  let items = {}, order = [], cur = null;
+  const events = [];
+  window.__telemetry = events;
+  const now = () => performance.now() / 1000;
+  function beginItem(id, q){
+    if (items[id]){ cur = items[id]; return; }
+    cur = items[id] = { id, q, t0: now(), latency: null, corrections: 0,
+                        wrongAttempts: 0, resolved: null, lastAim: -1, echo: null };
+    order.push(id);
+    events.push({ type: 'activated', id, t: +now().toFixed(2) });
+  }
+  function aimChanged(idx){
+    if (!cur || cur.resolved !== null || idx < 0) return;
+    if (cur.latency === null) cur.latency = now() - cur.t0;
+    else if (idx !== cur.lastAim) cur.corrections++;
+    cur.lastAim = idx;
+  }
+  function wrong(){
+    if (!cur || cur.resolved !== null) return;
+    cur.wrongAttempts++;
+    events.push({ type: 'wrong', id: cur.id, t: +now().toFixed(2) });
+  }
+  function resolve(firstTry){
+    if (!cur || cur.resolved !== null) return;
+    cur.resolved = now() - cur.t0;
+    events.push({ type: 'resolved', id: cur.id, firstTry, t: +now().toFixed(2) });
+  }
+  function echoResult(id, recovered){
+    if (items[id]) items[id].echo = recovered ? 'recovered' : 'missed';
+    events.push({ type: 'echo', id, recovered, t: +now().toFixed(2) });
+  }
+  // echo trial disabled for this demo build (gates + fire badge only) —
+  // kept as a no-op stub so nothing downstream needs to special-case its
+  // absence; retained weakness-scoring logic can be revived later.
+  function pickEchoItems(){ return []; }
+  function summary(){
+    const its = order.map(id => { const it = items[id];
+      return { id: it.id, q: it.q,
+        latency: it.latency === null ? null : +it.latency.toFixed(2),
+        corrections: it.corrections, wrongAttempts: it.wrongAttempts,
+        timeToResolve: it.resolved === null ? null : +it.resolved.toFixed(2),
+        firstTry: it.resolved !== null && it.wrongAttempts === 0, echo: it.echo }; });
+    const done = its.filter(i => i.timeToResolve !== null);
+    const lats = its.filter(i => i.latency !== null);
+    return { items: its,
+      firstTryRate: done.length ? +(done.filter(i => i.firstTry).length/done.length).toFixed(2) : null,
+      meanLatency: lats.length ? +(lats.reduce((s,i) => s+i.latency,0)/lats.length).toFixed(2) : null,
+      totalCorrections: its.reduce((s,i) => s+i.corrections,0),
+      totalWrong: its.reduce((s,i) => s+i.wrongAttempts,0) };
+  }
+  function reset(){ items = {}; order = []; cur = null; events.length = 0; }
+  return { beginItem, aimChanged, wrong, resolve, echoResult, pickEchoItems, summary, reset };
+})();
+
+// ------------------------------------------------------- world (from server.py)
+const CLIFFS = [
+  { pos:[65,-38],  size:[30,24], height:24, falls:'+y' },
+  { pos:[125,42],  size:[34,26], height:32, falls:'-y' },
+  { pos:[195,-44], size:[26,26], height:27, falls:'+y' },
+  { pos:[262,48],  size:[30,22], height:19, falls:'-y' },
+];
+const GATE_POS = [ [70,-14,27], [140,18,38], [205,-16,23] ];   // gate centers
+const RING_R = 9, RING_GAP = 24;                                // answer ring layout
+const BEACON = { pos:[290,-6], size:[5,5], height:13 };         // center banner spire
+const SPIRE_GAP = 22;
+const PLATEAU = { pos:[348,28], size:[24,24], height:17 };
+const LANDING = { pos:[348,28,17], radius:11 };
+const BOUNDS = 600, CEILING = 110;
+
+// fire-answer spires flank the beacon along y
+const SPIRES = [-1,0,1].map(k => ({
+  pos:[BEACON.pos[0], BEACON.pos[1] + k*SPIRE_GAP], size:[5,5], height:13 }));
+const SOLIDS = [PLATEAU, ...SPIRES, ...CLIFFS];
+
+function terrainHeight(x, y){
+  for (const b of SOLIDS)
+    if (Math.abs(x-b.pos[0]) < b.size[0]/2 && Math.abs(y-b.pos[1]) < b.size[1]/2)
+      return b.height;
+  return 0;
+}
+
+// ------------------------------------------------- flight model (from server.py)
+const DT = 1/60, BODY_HALF_Z = 0.6;
+const CRUISE = 18, MAXS = 34, MINS = 7;
+const FLAP_ACCEL = 14, BRAKE_DECEL = 12, SPEED_RELAX = 2.2;
+const YAW_RATE = 1.35, PITCH_MAX = 0.85, PITCH_RESP = 3.0, ROLL_MAX = 0.9;
+const DIVE_GAIN = 9, STALL = 10, WALK = 4, TAKEOFF_VZ = 9, LAND_MAX = 10;
+// FIRE_RANGE must exceed computeAim's 160u highlight range: if the badge
+// lights up as "aimed", fire MUST burn it — no silent dead zone between
+// the aim feedback and the burn rule.
+// Players TAP fire like a weapon, not hold it: one aimed tap ignites the
+// target instantly. BREATH_MIN floors the flame-visual duration so a very
+// quick tap still shows a satisfying breath of fire.
+const FIRE_RANGE = 170, FIRE_CONE = 0.6, BREATH_MIN = 0.6;
+const SPIRE_AIM_Z = 6;  // burn/aim point = glyph badge center, not tower top
+
+const sim = {
+  pos:[0,0,14], yaw:0, pitch:0, roll:0, speed:CRUISE,
+  grounded:false, takeoffVz:0, launchTimer:0, runTimer:0, crashTimer:0,
+  fwd:[1,0,0],
+  reset(){
+    this.pos=[0,0,14]; this.yaw=0; this.pitch=0; this.roll=0; this.speed=CRUISE;
+    this.grounded=false; this.takeoffVz=0; this.launchTimer=0;
+    this.runTimer=0; this.crashTimer=0;
+  },
+  step(inp){
+    const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+    const turn = clamp(inp.turn,-1,1), pitchIn = clamp(inp.pitch,-1,1);
+    let [x,y,z] = this.pos;
+    let zRel = z - terrainHeight(x,y) - BODY_HALF_Z;
+
+    if (this.grounded){
+      this.yaw += -turn*1.8*DT;
+      this.roll *= 0.8; this.pitch = 0;
+      const walking = pitchIn > 0.4;
+      this.speed = walking ? WALK : 0;
+      this.runTimer = walking ? this.runTimer + DT : 0;
+      if (inp.flap || this.runTimer > 2.2){   // long enough to walk somewhere first
+        this.grounded = false; this.takeoffVz = TAKEOFF_VZ;
+        this.pitch = 0.45; this.speed = 15; this.launchTimer = 1.2; this.runTimer = 0;
+      }
+    } else {
+      this.yaw += -turn*YAW_RATE*DT;
+      this.roll += (turn*ROLL_MAX - this.roll)*4*DT;
+      let tp = pitchIn*PITCH_MAX;
+      if (zRel < 3 && tp < -0.25) tp = -0.25;      // gentle glide only near ground
+      if (this.launchTimer > 0){ this.launchTimer -= DT; tp = Math.max(tp, 0.45); }
+      else if (inp.flap) tp = Math.max(tp, 0.18);
+      this.pitch += (tp - this.pitch)*PITCH_RESP*DT;
+      let ds = 0;
+      if (inp.flap) ds += FLAP_ACCEL;
+      if (inp.brake) ds -= BRAKE_DECEL;
+      let bleed = Math.sin(this.pitch)*DIVE_GAIN;
+      if (bleed > 0) bleed *= clamp((this.speed-MINS)/(14-MINS), 0, 1);
+      ds -= bleed;
+      ds += (CRUISE-this.speed) * SPEED_RELAX * (this.speed < CRUISE ? 0.45 : 0.12);
+      this.speed = clamp(this.speed + ds*DT, MINS, MAXS);
+      if (this.crashTimer > 0) this.crashTimer -= DT;
+    }
+
+    const fwd = [Math.cos(this.pitch)*Math.cos(this.yaw),
+                 Math.cos(this.pitch)*Math.sin(this.yaw), Math.sin(this.pitch)];
+    this.fwd = fwd;
+    const vel = [fwd[0]*this.speed, fwd[1]*this.speed, fwd[2]*this.speed];
+    if (!this.grounded && this.speed < STALL && zRel > 2)
+      vel[2] -= (STALL-this.speed)*1.5;
+    if (!this.grounded && this.speed < LAND_MAX && zRel < 2.5 && this.pitch < 0.35)
+      vel[2] -= 3.0;                                    // settle into a landing
+    if (this.takeoffVz > 0){ vel[2] += this.takeoffVz;
+      this.takeoffVz = Math.max(0, this.takeoffVz - 18*DT); }
+    if (z > CEILING && vel[2] > 0) vel[2] = 0;
+    if (this.grounded) vel[2] = 0;
+
+    let nx = x + vel[0]*DT, ny = y + vel[1]*DT, nz = z + vel[2]*DT;
+
+    // lateral collision with solids: if inside a footprint below its top, slide out
+    for (const b of SOLIDS){
+      const hx = b.size[0]/2 + 1, hy = b.size[1]/2 + 1;
+      const dx = nx-b.pos[0], dy = ny-b.pos[1];
+      if (Math.abs(dx) < hx && Math.abs(dy) < hy && nz < b.height - 0.2){
+        const px = hx - Math.abs(dx), py = hy - Math.abs(dy);
+        if (px < py) nx = b.pos[0] + Math.sign(dx||1)*hx;
+        else         ny = b.pos[1] + Math.sign(dy||1)*hy;
+        if (!this.grounded && this.crashTimer <= 0){
+          this.speed = Math.max(MINS, this.speed*0.35); this.crashTimer = 0.4;
+        }
+      }
+    }
+    nx = clamp(nx,-BOUNDS,BOUNDS); ny = clamp(ny,-BOUNDS,BOUNDS);
+
+    const floor = terrainHeight(nx,ny) + BODY_HALF_Z;
+    if (nz < floor){
+      const fromAbove = nz > floor - 2.5 || floor <= BODY_HALF_Z + 1e-6;
+      if (fromAbove || this.grounded){
+        nz = floor;
+        if (!this.grounded && this.speed > LAND_MAX){
+          this.speed = Math.max(MINS, this.speed*0.5); this.pitch = Math.max(this.pitch, 0.05);
+        }
+      }
+    }
+    this.pos = [nx,ny,nz];
+
+    zRel = nz - terrainHeight(nx,ny) - BODY_HALF_Z;
+    if (!this.grounded && zRel < 0.5 && this.speed < LAND_MAX && this.pitch < 0.35){
+      this.grounded = true; this.pitch = 0; this.roll = 0;
+      this.speed = Math.min(this.speed, WALK);
+      quest.onLanded(this.pos);
+    }
+    if (this.grounded && zRel > 1.5) this.grounded = false;
+  },
+};
+
+// ------------------------------------------------------------ quest + scoring
+const quest = {
+  phase:'gates', gateIdx:0, gateTries:0, gateCooldown:0,
+  burns:[0,0,0], burnTarget:-1, fireHint:'', fireTries:0, fireLock:0, breathT:0, firePrev:false,
+  fireTeach:0, fireTaught:false, landHinted:false,
+  score:0, done:false, aimIdx:-1, streak:0,
+  reset(){
+    this.phase='gates'; this.gateIdx=0; this.gateTries=0; this.gateCooldown=0;
+    this.burns=[0,0,0]; this.burnTarget=-1; this.fireHint=''; this.fireTries=0; this.fireLock=0;
+    this.breathT=0; this.firePrev=false;
+    this.fireTeach=0; this.fireTaught=false; this.landHinted=false;
+    this.score=0; this.done=false; this.aimIdx=-1; this.streak=0;
+    gfx.resetGates(); gfx.resetSpires(); gfx.celebrate(false);
+    legend.reset(); narrator.cancel(); telemetry.reset();
+    hud.score(0); hud.quest(); LMS.send({GameState:'playing'});
+  },
+  addScore(n){ this.score += n; hud.score(this.score); },
+  // mastery streak: consecutive first-try answers scale awards ×1 → ×1.25 → ×1.5
+  mult(){ return [1, 1.25, 1.5][Math.min(this.streak, 2)]; },
+  award(base){ return Math.round(base*this.mult()/10)*10; },
+  step(inp, dt){
+    // captured before this.firePrev is overwritten below, and updated on
+    // EVERY tick regardless of phase/early-return so a key held through a
+    // phase change or a fireLock cooldown never reads as a fresh press
+    const firePrevWas = this.firePrev;
+    this.firePrev = inp.fire;
+    if (this.gateCooldown > 0) this.gateCooldown -= dt;
+    if (this.fireLock > 0) this.fireLock -= dt;
+    if (this.breathT > 0) this.breathT -= dt;
+    const p = sim.pos;
+    if (this.phase === 'land' && sim.grounded) this.onLanded(p);  // walking in counts
+    if (this.phase === 'gates'){
+      // fire during the gates is a wasted breath — teach, don't silently ignore
+      if (inp.fire){
+        this.fireTeach += dt;
+        if (this.fireTeach > 1.1 && !this.fireTaught){
+          this.fireTaught = true;
+          hud.toast(true, 'Nothing burns yet! Gates open when you FLY THROUGH the ring with the right answer — save your fire for the banners beyond.');
+        }
+      } else this.fireTeach = Math.max(0, this.fireTeach - dt*2);
+      const gate = gfx.gates[this.gateIdx];
+      if (!gate || this.gateCooldown > 0) return;
+      for (let a = 0; a < gate.rings.length; a++){
+        const c = gate.rings[a].center;
+        const d = Math.hypot(p[0]-c[0], p[1]-c[1], p[2]-c[2]);
+        if (d < RING_R){
+          if (a === CFG.gates[this.gateIdx].correct) this.gateCorrect();
+          else this.gateWrong(a);
+          return;
+        }
+      }
+    } else if (this.phase === 'fire'){
+      // which spire is the breath hitting? most-aligned in-cone spire wins,
+      // so the banner you're looking at is the one that burns. This aim scan
+      // runs every frame F is held, purely for live feedback (hint text,
+      // coach-bar highlight) — it does NOT by itself spend a shot.
+      let best=-1, bestC=0, nearD=1e9;
+      if (inp.fire && this.fireLock <= 0){
+        for (let i=0;i<SPIRES.length;i++){
+          const t=[SPIRES[i].pos[0], SPIRES[i].pos[1], SPIRES[i].height+SPIRE_AIM_Z];
+          const dx=t[0]-p[0], dy=t[1]-p[1], dz=t[2]-p[2];
+          const d=Math.hypot(dx,dy,dz);
+          if (d<nearD) nearD=d;
+          if (d<FIRE_RANGE && d>1e-3){
+            const c=(dx*sim.fwd[0]+dy*sim.fwd[1]+dz*sim.fwd[2])/d;
+            if (c>FIRE_CONE && c>bestC){ best=i; bestC=c; }
+          }
+        }
+      }
+      this.burnTarget = best;
+      this.fireHint = (inp.fire && this.fireLock<=0 && best<0)
+        ? (nearD>=FIRE_RANGE ? 'far' : 'aim') : '';
+      // igniting is edge-triggered: only the tick F transitions up->down
+      // spends a shot, so a HELD key can never auto-refire once fireLock
+      // (the wrong-answer cooldown) expires — release and press again to
+      // try another banner. BREATH_MIN keeps the flame visual on-screen
+      // even for a very quick tap.
+      const ignite = best >= 0 && inp.fire && !firePrevWas && this.fireLock <= 0;
+      if (ignite) this.breathT = Math.max(this.breathT, BREATH_MIN);
+      for (let i=0;i<SPIRES.length;i++){
+        this.burns[i] = (ignite && i===best) ? 1 : Math.max(0, this.burns[i] - dt*0.04);
+        gfx.spireHeat(i, this.burns[i]);
+      }
+      if (ignite){
+        if (best === CFG.fire.correct) this.fireCorrect(best);
+        else this.fireWrong(best);
+      }
+    } else if (this.phase === 'land' && !this.landHinted){
+      const lp = LANDING.pos;
+      if (Math.hypot(p[0]-lp[0], p[1]-lp[1]) < 80){
+        this.landHinted = true;
+        hud.msg('LAND HERE', 'hold ↓ (or S) to dive onto the glowing circle', 4.5);
+      }
+    }
+  },
+  gateCorrect(){
+    const g = CFG.gates[this.gateIdx];
+    const firstTry = this.gateTries === 0;
+    telemetry.resolve(firstTry);
+    const pts = this.award(firstTry ? 100 : 50);
+    this.addScore(pts);
+    if (firstTry) this.streak++; else this.streak = 0;
+    hud.score(this.score);
+    hud.toast(true, `Correct! +${pts} — ${g.why || ''}`);
+    hud.msg(`GATE ${this.gateIdx+1} CLEARED`, '');
+    sfx.chime(); gfx.clearGate(this.gateIdx);
+    sim.speed = Math.min(MAXS, sim.speed + 8);          // reward boost
+    this.gateIdx++; this.gateTries = 0; this.gateCooldown = 2;
+    if (this.gateIdx >= CFG.gates.length){
+      this.phase = 'fire';
+      hud.msg('THE GATES ARE CLEARED', 'aim at the banner with the correct answer and TAP F to ignite it', 5);
+      gfx.showSpires();
+    }
+    activateQuestion();
+  },
+  gateWrong(a){
+    const g = CFG.gates[this.gateIdx];
+    this.gateTries++; this.gateCooldown = 3;
+    this.streak = 0; hud.score(this.score); telemetry.wrong();
+    hud.toast(false, `Not quite — "${g.answers[a]}". ${g.why || ''} Circle back and try again.`);
+    sfx.buzz(); sim.speed = MINS + 1;                    // headwind penalty
+    hud.quest();
+  },
+  fireCorrect(i){
+    const firstTry = this.fireTries === 0;
+    telemetry.resolve(firstTry);
+    const pts = this.award(firstTry ? 100 : 50);
+    this.addScore(pts);
+    if (firstTry) this.streak++; else this.streak = 0;
+    hud.score(this.score);
+    hud.toast(true, `Correct! +${pts} — ${CFG.fire.why || ''}`);
+    sfx.chime(); gfx.spireLit(i); gfx.hideSpireGlyphs();
+    SPIRES.forEach((_,j)=>{ if(j!==i) gfx.spireHeat(j,0); });
+    this.burns=[0,0,0]; this.burnTarget=-1;
+    this.phase = 'land'; legend.hide(); narrator.cancel();
+    LMS.send({GameState:'landing'});
+    hud.msg('THE TRUTH BURNS BRIGHT', 'return now — land at the flower circle');
+    hud.quest();
+  },
+  fireWrong(i){
+    this.fireTries++; this.burns=[0,0,0]; this.burnTarget = -1; this.fireLock = 2.5;
+    this.streak = 0; hud.score(this.score); telemetry.wrong();
+    hud.toast(false, `That banner reads "${CFG.fire.answers[i]}" — not the one. ${CFG.fire.why || ''}`);
+    sfx.buzz(); gfx.spireHeat(i, 0);
+  },
+  onLanded(p){
+    if (this.phase !== 'land' || this.done) return;
+    const lp = LANDING.pos;
+    if (Math.hypot(p[0]-lp[0], p[1]-lp[1]) < LANDING.radius &&
+        Math.abs(p[2]-BODY_HALF_Z-lp[2]) < 3){
+      this.done = true; this.phase = 'done';
+      this.addScore(100);
+      const goal = CFG.passingScore || 0, passed = this.score >= goal;
+      hud.msg(passed ? 'TRIAL PASSED' : 'TRIAL COMPLETE',
+        passed ? `score ${this.score} — goal of ${goal} met! press R to fly again`
+               : `score ${this.score} — ${goal} needed to pass. press R to try again`, 999);
+      hud.quest(); sfx.fanfare(); legend.hide();
+      if (passed) gfx.celebrate();
+      LMS.send({GameScore:this.score, GameComplete:1, GameState:'complete',
+        GamePassed: passed ? 1 : 0,
+        GameTelemetry: JSON.stringify(telemetry.summary())});
+    }
+  },
+};
+
+// ------------------------------------------------------------------ input
+const keys = {};
+let started = false, pendingRestart = false;
+addEventListener('keydown', e => {
+  if (e.code === 'Enter' && !started){
+    started = true; sfx.init(); pendingRestart = true;
+    document.getElementById('overlay').classList.add('hidden');
+    LMS.send({GameState:'started'});
+  }
+  if (e.code === 'KeyQ' && started){
+    if (quest.phase==='gates' || quest.phase==='fire'){
+      narrator.speak(quest.phase==='gates' ? CFG.gates[quest.gateIdx].q : CFG.fire.q);
+      legend.pulse();
+    }
+  }
+  if (e.code === 'KeyN') narrator.toggle();
+  if (e.code === 'KeyR') pendingRestart = true;
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))
+    e.preventDefault();
+  keys[e.code] = true;
+});
+addEventListener('keyup', e => keys[e.code] = false);
+function readInput(){
+  return {
+    pitch: started ? (keys.KeyW||keys.ArrowUp?1:0) - (keys.KeyS||keys.ArrowDown?1:0) : 0,
+    turn:  started ? (keys.KeyD||keys.ArrowRight?1:0) - (keys.KeyA||keys.ArrowLeft?1:0) : 0,
+    flap:  started && !!keys.Space,
+    brake: started && !!(keys.ShiftLeft||keys.ShiftRight),
+    fire:  started && !!keys.KeyF,
+  };
+}
+
+// ------------------------------------------------------------------ HUD
+const $ = id => document.getElementById(id);
+const BURNFILL_GRADIENT = 'linear-gradient(90deg,#ff7b2d,#ffd54a)';
+let msgT = 0, subT = 0, toastT = 0;
+const hud = {
+  score(n){
+    const goal = CFG.passingScore ? ` · GOAL ${CFG.passingScore}` : '';
+    const pips = quest.streak > 0 ? ' ' + '\u{1F525}'.repeat(Math.min(quest.streak, 3)) : '';
+    $('score').textContent = `SCORE ${n}${goal}${pips}`;
+  },
+  quest(){
+    const q = quest;
+    let t = '';
+    if (q.phase === 'gates'){
+      const g = CFG.gates[q.gateIdx];
+      t = `Gate ${q.gateIdx+1}/${CFG.gates.length}: ${g.q}`;
+    } else if (q.phase === 'fire') t = `${CFG.fire.q} — burn the right banner (tap F)`;
+    else if (q.phase === 'land') t = 'Land upon the flower circle — hold ↓ to descend';
+    else t = `The trial is ${q.score >= (CFG.passingScore||0) ? 'PASSED' : 'complete'} — score ${q.score}`;
+    $('quest').textContent = t;
+  },
+  msg(m, sub, hold){
+    $('msg').textContent = m; $('msg').style.opacity = 1; msgT = hold || 3.2;
+    if (sub !== undefined){ $('submsg').textContent = sub;
+      $('submsg').style.opacity = 1; subT = (hold||3.2)+.6; }
+  },
+  toast(good, text){
+    const el = $('toast');
+    el.className = 'hud ' + (good ? 'good' : 'bad');
+    el.textContent = text; el.style.opacity = 1; toastT = 4.5;
+  },
+  tick(dt){
+    if (msgT>0 && (msgT-=dt)<=0) $('msg').style.opacity = 0;
+    if (subT>0 && (subT-=dt)<=0) $('submsg').style.opacity = 0;
+    if (toastT>0 && (toastT-=dt)<=0) $('toast').style.opacity = 0;
+  },
+};
+
+// ------------------------------------------------------------------ audio
+const sfx = (() => {
+  let ctx, master, wind, fire, jungle, birdTimer;
+  function loop(freq, q, gain){
+    const src = ctx.createBufferSource();
+    const buf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    src.buffer = buf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type='bandpass';
+    f.frequency.value=freq; f.Q.value=q;
+    const g = ctx.createGain(); g.gain.value=gain;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+    return g;
+  }
+  // one soft chirp: 2-4 quick pitch sweeps, randomized pattern/base pitch
+  function chirp(){ if(!ctx) return;
+    const t = ctx.currentTime;
+    const base = 1800 + Math.random()*800; // 1800-2600
+    const pattern = Math.floor(Math.random()*3); // 0 rising chirp-chirp, 1 falling whistle, 2 trill
+    const notes = pattern===2 ? 4 : (2 + Math.floor(Math.random()*2)); // 2-3, trill=4
+    const bus = ctx.createGain(); bus.gain.value=1; bus.connect(master);
+    if (Math.random() < .25){
+      try{ const pan = ctx.createStereoPanner(); pan.pan.value = (Math.random()*1.4-0.7);
+        bus.disconnect(); bus.connect(pan); pan.connect(master); }catch(e){}
+    }
+    let cursor = t;
+    for (let i=0;i<notes;i++){
+      const dur = .06 + Math.random()*.06; // 60-120ms
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = Math.random()<.5 ? 'sine' : 'triangle';
+      let f0, f1;
+      if (pattern===0){ f0 = base*(0.85+i*0.15); f1 = f0*1.25; }        // rising chirp-chirp
+      else if (pattern===1){ f0 = base*1.15; f1 = base*0.7; }           // falling whistle
+      else { f0 = base*(1+ (i%2? .12:-.06)); f1 = f0*1.08; }            // trill wobble
+      o.frequency.setValueAtTime(f0, cursor);
+      o.frequency.linearRampToValueAtTime(f1, cursor+dur);
+      g.gain.setValueAtTime(0, cursor);
+      g.gain.linearRampToValueAtTime(.06, cursor+dur*.4);
+      g.gain.exponentialRampToValueAtTime(.0005, cursor+dur);
+      o.connect(g); g.connect(bus); o.start(cursor); o.stop(cursor+dur+.02);
+      cursor += dur + .02 + Math.random()*.03; // small gap
+    }
+  }
+  function scheduleBird(){
+    birdTimer = setTimeout(() => {
+      if (!ctx) return;
+      chirp();
+      scheduleBird();
+    }, 2500 + Math.random()*4500); // 2.5-7s
+  }
+  return {
+    init(){ if (ctx) return;
+      ctx = new AudioContext();
+      master = ctx.createGain(); master.gain.value=.5; master.connect(ctx.destination);
+      wind = loop(700,.6,0); fire = loop(300,.9,0);
+      // rainforest ambience: shimmering high-band noise bed
+      jungle = loop(5200,2.0,.018);
+      const lfo = ctx.createOscillator(); lfo.frequency.value=.3;
+      const lfoGain = ctx.createGain(); lfoGain.gain.value=.008;
+      lfo.connect(lfoGain); lfoGain.connect(jungle.gain); lfo.start();
+      scheduleBird(); },
+    tick(speed, firing){ if(!ctx) return;
+      if (ctx.state==='suspended') ctx.resume();
+      wind.gain.value = Math.min(.055,.005+speed*.0014);
+      fire.gain.value = firing ? .12 : fire.gain.value*.8; },
+    chime(){ if(!ctx) return; const t=ctx.currentTime;
+      [880,1320].forEach((f,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain();
+        o.frequency.value=f; g.gain.setValueAtTime(0,t);
+        g.gain.linearRampToValueAtTime(.25,t+.02+i*.08);
+        g.gain.exponentialRampToValueAtTime(.001,t+1.1);
+        o.connect(g); g.connect(master); o.start(t+i*.08); o.stop(t+1.2); }); },
+    buzz(){ if(!ctx) return; const t=ctx.currentTime;
+      const o=ctx.createOscillator(), g=ctx.createGain(); o.type='sawtooth';
+      o.frequency.value=110; g.gain.setValueAtTime(.18,t);
+      g.gain.exponentialRampToValueAtTime(.001,t+.45);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t+.5); },
+    fanfare(){ if(!ctx) return; const t=ctx.currentTime;
+      [523,659,784,1046].forEach((f,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain();
+        o.type='triangle'; o.frequency.value=f; const s=t+i*.16;
+        g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(.22,s+.03);
+        g.gain.exponentialRampToValueAtTime(.001,s+1.6);
+        o.connect(g); g.connect(master); o.start(s); o.stop(s+1.7); }); },
+  };
+})();
+
+// ------------------------------------------------------------------ graphics
+const gfx = (() => {
+  const renderer = new THREE.WebGLRenderer({canvas:$('c'), antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xcfe6f2, 180, 900);
+  const camera = new THREE.PerspectiveCamera(66, 1, .1, 3000);
+  scene.add(camera);
+  const W = new THREE.Group(); W.rotation.x = -Math.PI/2; scene.add(W);
+  const g2t = (x,y,z) => new THREE.Vector3(x, z, -y);
+  function resize(){ renderer.setSize(innerWidth,innerHeight);
+    camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+
+  // sky
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1900,24,16),
+    new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false,
+      vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:'varying vec3 vP; void main(){ float h=normalize(vP).y*0.5+0.5;'+
+        'vec3 c=mix(vec3(1.0,0.93,0.78), vec3(0.62,0.80,0.94), smoothstep(0.0,0.28,h));'+
+        'c=mix(c, vec3(0.28,0.56,0.86), smoothstep(0.28,0.75,h)); gl_FragColor=vec4(c,1.0);}' })));
+  const sun = new THREE.DirectionalLight(0xfff2d9, 2.1);
+  sun.position.set(300,500,200); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xbfe0ff, 0x4f8a4a, .85));
+
+  function glowTexture(inner, outer){
+    const cv=document.createElement('canvas'); cv.width=cv.height=128;
+    const g=cv.getContext('2d');
+    const gr=g.createRadialGradient(64,64,4,64,64,62);
+    gr.addColorStop(0, inner||'rgba(255,255,255,1)');
+    gr.addColorStop(1, outer||'rgba(255,255,255,0)');
+    g.fillStyle=gr; g.fillRect(0,0,128,128);
+    return new THREE.CanvasTexture(cv);
+  }
+  const softTex = glowTexture();
+  { const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture('rgba(255,246,214,1)','rgba(255,246,214,0)'), fog:false, depthWrite:false, transparent:true}));
+    s.position.set(620,920,380); s.scale.setScalar(600); scene.add(s); }
+  for (let i=0;i<26;i++){
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,
+      opacity:.32+Math.random()*.4, depthWrite:false, fog:false, transparent:true}));
+    const a=Math.random()*Math.PI*2, r=380+Math.random()*750;
+    s.position.set(Math.cos(a)*r, 190+Math.random()*170, Math.sin(a)*r);
+    s.scale.set(230+Math.random()*280, 60+Math.random()*55, 1); scene.add(s);
+  }
+
+  // terrain
+  { const geo=new THREE.PlaneGeometry(1800,1800,90,90); const col=[];
+    const c1=new THREE.Color(0x58a04c), c2=new THREE.Color(0x3e7d3f), c3=new THREE.Color(0x83bb5e);
+    for(let i=0;i<geo.attributes.position.count;i++){
+      const x=geo.attributes.position.getX(i), y=geo.attributes.position.getY(i);
+      const n=Math.sin(x*.021)*Math.cos(y*.017)+Math.sin(x*.093+y*.061)*.5;
+      const c=c1.clone().lerp(n>0?c3:c2, Math.min(1,Math.abs(n)*.7));
+      col.push(c.r,c.g,c.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col,3));
+    W.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({vertexColors:true}))); }
+
+  const waterMats=[];
+  function waterMaterial(op, fast){
+    const cv=document.createElement('canvas'); cv.width=64; cv.height=256;
+    const g=cv.getContext('2d'); g.fillStyle='#7ec8e8'; g.fillRect(0,0,64,256);
+    for(let i=0;i<90;i++){ g.fillStyle=`rgba(255,255,255,${.06+Math.random()*.22})`;
+      g.fillRect(Math.random()*64, Math.random()*256, 2+Math.random()*3, 10+Math.random()*30); }
+    const tex=new THREE.CanvasTexture(cv); tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    const m=new THREE.MeshLambertMaterial({map:tex, transparent:true, opacity:op??.82, color:0xbfe8ff});
+    m.userData.scroll = fast?1.4:.25; waterMats.push(m); return m;
+  }
+  { const river=new THREE.Mesh(new THREE.PlaneGeometry(620,16), waterMaterial(.8));
+    river.material.map.repeat.set(24,1); river.material.map.rotation=Math.PI/2;
+    river.position.set(190,2,.07); W.add(river);
+    const lake=new THREE.Mesh(new THREE.CircleGeometry(48,40), waterMaterial(.85));
+    lake.position.set(-35,18,.06); lake.scale.y=.72; W.add(lake); }
+
+  const stoneMat=new THREE.MeshStandardMaterial({color:0x8d8578,roughness:.95,flatShading:true});
+  const darkStone=new THREE.MeshStandardMaterial({color:0x6b6257,roughness:.9,flatShading:true});
+  const grassTop=new THREE.MeshLambertMaterial({color:0x62a850});
+  // terraced mesa: stacked, subtly rotated tiers with grass ledges — reads as
+  // sculpted rock instead of a flat gray box (collision bounds unchanged)
+  const mesaTones=[0xa89e8c, 0x968c7a, 0x887e6e];
+  const mesaLedge=new THREE.MeshLambertMaterial({color:0x6fae56});
+  function mesa(grp, sx, sy, h){
+    const tiers=[[1.06,0,.5],[.97,.5,.32],[.88,.82,.18]];
+    tiers.forEach(([s,zf,hf],ti)=>{
+      const m=new THREE.Mesh(new THREE.BoxGeometry(sx*s, sy*s, h*hf),
+        new THREE.MeshStandardMaterial({color:mesaTones[ti],roughness:.92,flatShading:true}));
+      m.position.z=h*zf+h*hf/2; m.rotation.z=(ti-1)*.05; grp.add(m);
+      const ledge=new THREE.Mesh(new THREE.PlaneGeometry(sx*s*1.02, sy*s*1.02),
+        ti===tiers.length-1?grassTop:mesaLedge);
+      ledge.position.z=h*zf+h*hf+.06; ledge.rotation.z=m.rotation.z; grp.add(ledge);
+    });
+  }
+  const mists=[];
+  for (const spec of CLIFFS){
+    const [sx,sy]=spec.size, h=spec.height, grp=new THREE.Group();
+    mesa(grp, sx, sy, h);
+    for(let i=0;i<5;i++){ const b=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2+Math.random()*1.7,0), darkStone);
+      const a=Math.random()*Math.PI*2;
+      b.position.set(Math.cos(a)*(sx/2+2.5+Math.random()*3), Math.sin(a)*(sy/2+2.5+Math.random()*3),.9);
+      grp.add(b); }
+    const sign=spec.falls[0]==='+'?1:-1, wW=sx*.5, off=sy*.53+.4;
+    const fall=new THREE.Mesh(new THREE.PlaneGeometry(wW,h+1), waterMaterial(.7,true));
+    fall.material.map.repeat.set(2,3); fall.material.side=THREE.DoubleSide;
+    fall.rotation.x=Math.PI/2; fall.position.set(0,sign*off,h/2); grp.add(fall);
+    const pool=new THREE.Mesh(new THREE.CircleGeometry(wW*.8,26), waterMaterial(.8));
+    pool.position.set(0,sign*(off+3.5),.09); grp.add(pool);
+    const mist=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xf4fbff,
+      opacity:.45,depthWrite:false,transparent:true}));
+    mist.position.set(0,sign*(off+3.5),2.6); mist.scale.set(wW*1.8,7,1);
+    grp.add(mist); mists.push(mist);
+    grp.position.set(spec.pos[0],spec.pos[1],0); W.add(grp);
+  }
+
+  // vegetation
+  { const N=170, dum=new THREE.Object3D(), cc=new THREE.Color();
+    const trunkG=new THREE.CylinderGeometry(.28,.42,3.4,5);
+    trunkG.rotateX(Math.PI/2); trunkG.translate(0,0,1.7);
+    const canG=new THREE.IcosahedronGeometry(2.4,0); canG.translate(0,0,4.6);
+    const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x6d4c33}),N);
+    const cans=new THREE.InstancedMesh(canG,new THREE.MeshLambertMaterial({color:0x3f8f3f}),N);
+    let placed=0, guard=0;
+    while(placed<N && guard++<5000){
+      const x=-90+Math.random()*540, y=-130+Math.random()*260;
+      if(Math.abs(y)<12) continue;
+      if(SOLIDS.some(s=>Math.abs(x-s.pos[0])<s.size[0]/2+4 && Math.abs(y-s.pos[1])<s.size[1]/2+4)) continue;
+      dum.position.set(x,y,0); dum.scale.setScalar(.7+Math.random()*1.5);
+      dum.rotation.z=Math.random()*Math.PI*2; dum.updateMatrix();
+      trunks.setMatrixAt(placed,dum.matrix); cans.setMatrixAt(placed,dum.matrix);
+      cc.setHSL(.26+Math.random()*.12,.5+Math.random()*.25,.3+Math.random()*.2);
+      cans.setColorAt(placed,cc); placed++; }
+    trunks.count=cans.count=placed; W.add(trunks); W.add(cans);
+    const M=700, fl=new THREE.InstancedMesh(new THREE.CircleGeometry(.24,6),
+      new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),M);
+    const pal=[0xfff2b0,0xffb3c8,0xd9b3ff,0xffffff,0xffd166];
+    for(let i=0;i<M;i++){ const x=-90+Math.random()*540, y=-130+Math.random()*260;
+      dum.position.set(x,y,.18); dum.rotation.set(0,0,Math.random()*Math.PI);
+      dum.scale.setScalar(.7+Math.random()); dum.updateMatrix();
+      fl.setMatrixAt(i,dum.matrix); fl.setColorAt(i,cc.setHex(pal[(Math.random()*pal.length)|0])); }
+    W.add(fl); }
+
+  // shared glyph painter: dark disc + rim + shape + letter, used by world
+  // sprites and the DOM legend chips alike, so they always agree visually
+  const darken = (hex,f) => new THREE.Color(hex).multiplyScalar(f).getHex();
+  const lighten = (hex,f) => new THREE.Color(hex).lerp(new THREE.Color(0xffffff),f).getHex();
+  function drawGlyph(ctx, idx, S, opts){
+    opts = opts || {};
+    const id = ANSWER_IDENT[idx] || ANSWER_IDENT[0];
+    const cx=S/2, cy=S/2, r=S*.42;
+    ctx.clearRect(0,0,S,S);
+    ctx.fillStyle='rgba(8,16,20,.85)';
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+    ctx.lineWidth=S*.05; ctx.strokeStyle=id.css;
+    ctx.beginPath(); ctx.arc(cx,cy,r-ctx.lineWidth/2,0,Math.PI*2); ctx.stroke();
+    const sr=r*.56;
+    ctx.lineWidth=S*.035;
+    ctx.beginPath();
+    if (id.shape==='triangle'){
+      ctx.moveTo(cx,cy-sr); ctx.lineTo(cx+sr*.87,cy+sr*.55); ctx.lineTo(cx-sr*.87,cy+sr*.55); ctx.closePath();
+    } else if (id.shape==='diamond'){
+      ctx.moveTo(cx,cy-sr); ctx.lineTo(cx+sr,cy); ctx.lineTo(cx,cy+sr); ctx.lineTo(cx-sr,cy); ctx.closePath();
+    } else if (id.shape==='circle'){
+      ctx.arc(cx,cy,sr,0,Math.PI*2);
+    } else {
+      ctx.rect(cx-sr*.78,cy-sr*.78,sr*1.56,sr*1.56);
+    }
+    ctx.stroke();
+    ctx.fillStyle='#fdf6e0'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font=`bold ${Math.round(S*.28)}px Georgia`;
+    ctx.fillText(id.letter, cx, cy+S*.01);
+    if (opts.label){
+      ctx.font=`bold ${Math.round(S*.085)}px Georgia`;
+      ctx.fillStyle='#fdf3d8';
+      ctx.fillText(opts.label, cx, cy+r*.82);
+    }
+  }
+  function glyphSprite(idx, answerText){
+    const S=512, cv=document.createElement('canvas'); cv.width=cv.height=S;
+    const short = answerText && answerText.trim().split(/\s+/).length<=2;
+    drawGlyph(cv.getContext('2d'), idx, S, short?{label:answerText}:{});
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),
+      transparent:true, depthWrite:false}));
+    s.scale.set(10,10,1); return s;
+  }
+
+  // answer gates
+  function makeAnswerRing(grp, ai, ans, cx, cy, cz, echoStyle){
+    const id=ANSWER_IDENT[ai]||ANSWER_IDENT[0];
+    const rg=new THREE.Group();
+    const torus=new THREE.Mesh(new THREE.TorusGeometry(RING_R*.85,.55,12,48),
+      new THREE.MeshStandardMaterial({color:id.hex, emissive:darken(id.hex,.55),
+        emissiveIntensity:echoStyle?1.1:.8, metalness:.55, roughness:.3,
+        transparent:!!echoStyle, opacity:echoStyle?.8:1}));
+    rg.add(torus);
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:id.hex,
+      opacity:.3, depthWrite:false, transparent:true}));
+    glow.scale.setScalar(RING_R*3); rg.add(glow);
+    rg.rotation.y=Math.PI/2;
+    rg.position.set(cx, cy, cz);
+    const glyph=glyphSprite(ai, ans);
+    glyph.position.set(cx, cy, cz+RING_R+4.5);
+    grp.add(rg); grp.add(glyph);
+    return {center:[cx,cy,cz], torus, glow, glyph};
+  }
+  const gates=[];
+  function buildGates(){
+    for (const g of gates) W.remove(g.grp);
+    gates.length=0;
+    CFG.gates.forEach((gq, gi) => {
+      const grp=new THREE.Group(); const rings=[];
+      const n=gq.answers.length, c=GATE_POS[gi % GATE_POS.length];
+      gq.answers.forEach((ans, ai) => {
+        const off=(ai-(n-1)/2)*RING_GAP;
+        rings.push(makeAnswerRing(grp, ai, ans, c[0], c[1]+off, c[2], false));
+      });
+      grp.visible = gi===0;
+      W.add(grp); gates.push({grp, rings});
+    });
+  }
+
+  // echo rings — spectral re-ask of a question on the landing leg (Wave 2)
+  let echoGrp=null; const echoRings=[];
+  function buildEchoRings(item, base, dir){
+    clearEchoRings();
+    echoGrp=new THREE.Group();
+    const n=item.answers.length, px=-dir[1], py=dir[0];  // spread ⟂ to flight path
+    item.answers.forEach((ans, ai) => {
+      const off=(ai-(n-1)/2)*RING_GAP;
+      echoRings.push(makeAnswerRing(echoGrp, ai, ans,
+        base[0]+px*off, base[1]+py*off, base[2], true));
+    });
+    W.add(echoGrp);
+    return echoRings.map(r=>r.center);
+  }
+  function clearEchoRings(){
+    if (echoGrp) W.remove(echoGrp);
+    echoGrp=null; echoRings.length=0;
+  }
+  function clearGate(i){
+    const g=gates[i]; if(!g) return;
+    const c=CFG.gates[i].correct;
+    burst(g.rings[c].center);
+    g.grp.visible=false;
+    if(gates[i+1]) gates[i+1].grp.visible=true;
+  }
+  function resetGates(){ buildGates(); }
+
+  // fire-answer spires (visible from the start, glyphs revealed in fire phase)
+  const spires=[];
+  function buildSpires(){
+    for (const s of spires) W.remove(s.grp);
+    spires.length=0;
+    SPIRES.forEach((sp,i)=>{
+      const grp=new THREE.Group();
+      const col=new THREE.Mesh(new THREE.CylinderGeometry(2,3.2,sp.height,7), darkStone);
+      col.rotation.x=Math.PI/2; col.position.z=sp.height/2; grp.add(col);
+      const bowl=new THREE.Mesh(new THREE.CylinderGeometry(2.6,1.6,1.6,8), stoneMat);
+      bowl.rotation.x=Math.PI/2; bowl.position.z=sp.height+.8; grp.add(bowl);
+      const glyph=glyphSprite(i, CFG.fire.answers[i]||'');
+      glyph.position.z=sp.height+6; glyph.visible=false; grp.add(glyph);
+      const heatColor=(ANSWER_IDENT[i]||ANSWER_IDENT[0]).hex;
+      const light=new THREE.PointLight(heatColor,0,90,1.6);
+      light.position.z=sp.height+3; grp.add(light);
+      grp.position.set(sp.pos[0],sp.pos[1],0);
+      W.add(grp);
+      spires.push({grp,glyph,light,heat:0,lit:false,heatColor,
+        top:[sp.pos[0],sp.pos[1],sp.height+1.8]});
+    });
+  }
+  function showSpires(){ spires.forEach(s=>s.glyph.visible=true); }
+  function hideSpireGlyphs(){ spires.forEach(s=>s.glyph.visible=false); }
+  function spireHeat(i,h){ if(spires[i]) spires[i].heat=h; }
+  function spireLit(i){ if(spires[i]){ spires[i].lit=true; spires[i].heat=1; } }
+  function resetSpires(){ buildSpires(); }
+
+  // landing plateau
+  { const [sx,sy]=PLATEAU.size, h=PLATEAU.height, grp=new THREE.Group();
+    mesa(grp, sx, sy, h);
+    grp.position.set(PLATEAU.pos[0],PLATEAU.pos[1],0); W.add(grp); }
+  const landRing=new THREE.Mesh(new THREE.TorusGeometry(LANDING.radius*.8,.5,10,42),
+    new THREE.MeshStandardMaterial({color:0xa8ffc0, emissive:0x2fbf5a,
+      emissiveIntensity:.9, roughness:.4}));
+  landRing.position.set(LANDING.pos[0],LANDING.pos[1],LANDING.pos[2]+.6); W.add(landRing);
+  // sky-beam beacon over the landing circle — faint all game, blazing when
+  // it's time to land, so the destination reads from anywhere in the vale
+  const landBeam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.4,70,12,1,true),
+    new THREE.MeshBasicMaterial({color:0xbfffd6, transparent:true, opacity:.1,
+      blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide}));
+  landBeam.rotation.x=Math.PI/2;
+  landBeam.position.set(LANDING.pos[0],LANDING.pos[1],LANDING.pos[2]+35); W.add(landBeam);
+  const landGlow=new THREE.PointLight(0x9fffbe,0,120,1.4);
+  landGlow.position.set(LANDING.pos[0],LANDING.pos[1],LANDING.pos[2]+10); W.add(landGlow);
+
+  // pollen motes
+  const motes=[];
+  { for(let i=0;i<110;i++){
+      const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xfff4c0,
+        opacity:.15+Math.random()*.4, depthWrite:false, transparent:true,
+        blending:THREE.AdditiveBlending}));
+      s.scale.setScalar(.4+Math.random()*.9);
+      s.position.set(Math.random()*400-50, Math.random()*200-100, Math.random()*50);
+      s.userData.v=new THREE.Vector3((Math.random()-.5)*.6,(Math.random()-.5)*.6,(Math.random()-.3)*.4);
+      W.add(s); motes.push(s); } }
+
+  // dragon
+  const dragonG=new THREE.Group(); W.add(dragonG);
+  let wingL, wingR; const tailSegs=[];
+  { const bodyMat=new THREE.MeshStandardMaterial({color:0x2e8f63,roughness:.7,flatShading:true});
+    const bellyMat=new THREE.MeshStandardMaterial({color:0x9fd8a8,roughness:.8,flatShading:true});
+    const membrane=new THREE.MeshStandardMaterial({color:0x59c9a0,roughness:.6,
+      side:THREE.DoubleSide,transparent:true,opacity:.92,flatShading:true});
+    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.95,2.8,4,8), bodyMat);
+    body.rotation.z=Math.PI/2; dragonG.add(body);
+    const belly=new THREE.Mesh(new THREE.CapsuleGeometry(.65,2.6,4,8), bellyMat);
+    belly.rotation.z=Math.PI/2; belly.position.z=-.42; dragonG.add(belly);
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(.42,.62,1.9,7), bodyMat);
+    neck.rotation.z=Math.PI/2-.5; neck.position.set(2.15,0,.55); dragonG.add(neck);
+    const skull=new THREE.Mesh(new THREE.ConeGeometry(.55,1.7,6), bodyMat);
+    skull.rotation.z=-Math.PI/2; skull.position.set(3.35,0,1.0); dragonG.add(skull);
+    for (const s of [-1,1]){
+      const horn=new THREE.Mesh(new THREE.ConeGeometry(.13,.8,5),
+        new THREE.MeshStandardMaterial({color:0xf2e0b0,roughness:.5}));
+      horn.position.set(2.75,s*.3,1.45); horn.rotation.x=s*.4; horn.rotation.z=.7;
+      dragonG.add(horn);
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),
+        new THREE.MeshBasicMaterial({color:0xffdf6b}));
+      eye.position.set(3.1,s*.34,1.2); dragonG.add(eye); }
+    function makeWing(side){
+      const grp=new THREE.Group(); grp.position.set(.4,side*.75,.45);
+      const shape=new THREE.Shape();
+      shape.moveTo(0,0); shape.lineTo(-.6,2.6); shape.lineTo(-1.7,4.6);
+      shape.lineTo(-3.1,3.9); shape.lineTo(-2.6,2.0); shape.lineTo(-1.4,.4); shape.lineTo(0,0);
+      const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape), membrane);
+      mesh.rotation.x = side>0?0:Math.PI; grp.add(mesh);
+      for (const [x2,y2] of [[-.6,2.6],[-1.7,4.6],[-2.6,2.0]]){
+        const len=Math.hypot(x2,y2);
+        const bone=new THREE.Mesh(new THREE.CylinderGeometry(.05,.08,len,4), bodyMat);
+        bone.position.set(x2/2, side*y2/2, 0);
+        bone.rotation.z=Math.atan2(side*y2,x2)-Math.PI/2; grp.add(bone); }
+      dragonG.add(grp); return grp;
+    }
+    wingL=makeWing(1); wingR=makeWing(-1);
+    let px=-2.2,pz=0,pr=.55;
+    for(let i=0;i<4;i++){ const seg=new THREE.Mesh(new THREE.CapsuleGeometry(pr,.9,3,6), bodyMat);
+      seg.rotation.z=Math.PI/2; seg.position.set(px,0,pz);
+      dragonG.add(seg); tailSegs.push(seg); px-=1.05; pz+=.06; pr*=.68; }
+    const fin=new THREE.Mesh(new THREE.ConeGeometry(.5,1.1,4), membrane);
+    fin.position.set(px+.4,0,.3); fin.rotation.z=2.4; dragonG.add(fin);
+    const saddle=new THREE.Mesh(new THREE.BoxGeometry(1.1,.8,.25),
+      new THREE.MeshStandardMaterial({color:0x5b422c,roughness:.9}));
+    saddle.position.set(.4,0,.95); dragonG.add(saddle); }
+  const fireLight=new THREE.PointLight(0xff9a3d,0,60,1.8);
+  fireLight.position.set(4.5,0,.8); dragonG.add(fireLight);
+
+  // particle pools
+  function makePool(n){
+    const items=[]; let idx=0;
+    for(let i=0;i<n;i++){
+      const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex, transparent:true,
+        depthWrite:false, blending:THREE.AdditiveBlending}));
+      s.visible=false; W.add(s);
+      items.push({s,life:0,max:1,v:new THREE.Vector3(),grow:0,
+        from:new THREE.Color(),to:new THREE.Color()}); }
+    return {
+      emit(pos,vel,life,scale,grow,cF,cT){
+        const p=items[idx]; idx=(idx+1)%n;
+        p.s.visible=true; p.s.position.copy(pos); p.v.copy(vel);
+        p.life=p.max=life; p.grow=grow; p.s.scale.setScalar(scale);
+        p.s.material.opacity=1; p.from.set(cF); p.to.set(cT??cF);
+        p.s.material.color.copy(p.from); },
+      update(dt){
+        for(const p of items){ if(!p.s.visible) continue;
+          p.life-=dt; if(p.life<=0){ p.s.visible=false; continue; }
+          p.s.position.addScaledVector(p.v,dt);
+          p.s.scale.multiplyScalar(1+p.grow*dt);
+          const t=1-p.life/p.max;
+          p.s.material.opacity=1-t*t;
+          p.s.material.color.copy(p.from).lerp(p.to,t); } },
+    };
+  }
+  const firePool=makePool(300), sparkPool=makePool(200), spireFire=makePool(90);
+  function burst(c, hex){
+    for(let i=0;i<26;i++){
+      const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.2).multiplyScalar(14);
+      sparkPool.emit(new THREE.Vector3(c[0],c[1],c[2]),v,.9+Math.random()*.5,1.2,1.5,
+        hex?lighten(hex,.35):0xffe9a0, hex||0xff9040); }
+  }
+
+  // victory fireworks over the flower circle — runs for a few seconds on pass
+  let feteT=0;
+  function celebrate(on){ feteT = on===false ? 0 : 7; }
+
+  // camera + per-frame render
+  const camPosS=new THREE.Vector3(0,10,20), camLookS=new THREE.Vector3();
+  const eul=new THREE.Euler(0,0,0,'ZYX'); const q=new THREE.Quaternion();
+  let flapPhase=0;
+  function render(dt, t, inp){
+    for(const m of waterMats) m.map.offset.y -= m.userData.scroll*dt;
+    for(const mo of motes){ mo.position.addScaledVector(mo.userData.v,dt);
+      if(mo.position.z<0) mo.position.z=50; if(mo.position.z>55) mo.position.z=1; }
+    for(const ms of mists) ms.material.opacity=.35+Math.sin(t*1.7+ms.position.x)*.12;
+    landRing.material.emissiveIntensity=.7+Math.sin(t*2.5)*.35;
+    const landNow = quest.phase==='land';
+    landBeam.material.opacity = landNow ? .34+Math.sin(t*2.2)*.12 : .1;
+    landGlow.intensity = landNow ? 90+Math.sin(t*2.2)*35 : 0;
+    gates.forEach((g,gi)=>g.rings.forEach((r,i)=>{ r.torus.rotation.z=t*.5+i;
+      r.glow.material.opacity=.24+Math.sin(t*2.4+i)*.1;
+      const aimed = quest.phase==='gates' && gi===quest.gateIdx && i===quest.aimIdx;
+      r.glyph.scale.setScalar(aimed?11.5:10); r.glyph.material.opacity=aimed?1:.78; }));
+    echoRings.forEach((r,i)=>{ r.torus.rotation.z=t*.8+i;
+      r.glow.material.opacity=.24+Math.sin(t*2.8+i)*.12;
+      r.torus.material.opacity=.65+Math.sin(t*3+i)*.15;
+      const aimed = quest.echo && i===quest.aimIdx;
+      r.glyph.scale.setScalar(aimed?11.5:10); r.glyph.material.opacity=aimed?1:.78; });
+    if(feteT>0){ feteT-=dt;
+      if(Math.random()<dt*2.4){
+        const id=ANSWER_IDENT[(Math.random()*ANSWER_IDENT.length)|0];
+        const a=Math.random()*Math.PI*2, r=12+Math.random()*14;
+        const c=[LANDING.pos[0]+Math.cos(a)*r, LANDING.pos[1]+Math.sin(a)*r,
+                 LANDING.pos[2]+10+Math.random()*10];
+        for(let i=0;i<22;i++){
+          const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.3)
+            .multiplyScalar(10);
+          sparkPool.emit(new THREE.Vector3(c[0],c[1],c[2]),v,
+            1.2+Math.random()*.6,1.5,2.0,lighten(id.hex,.4),id.hex); }
+      } }
+
+    const p=sim.pos;
+    dragonG.position.set(p[0],p[1],p[2]);
+    eul.set(sim.roll,-sim.pitch,sim.yaw,'ZYX');
+    q.setFromEuler(eul);
+    dragonG.quaternion.copy(q);
+
+    const flapRate = sim.grounded?1.2:(inp.flap?13:5.5+sim.speed*.06);
+    const flapAmp = sim.grounded?.12:(inp.flap?.85:.38);
+    flapPhase+=flapRate*dt;
+    const w=Math.sin(flapPhase)*flapAmp;
+    wingL.rotation.x=w; wingR.rotation.x=-w;
+    tailSegs.forEach((s,i)=>s.position.y=Math.sin(t*2.2-i*.7)*.16*(i+1)*.4);
+
+    // grounded fire allowed: quest.step counts it, so show it. breathT keeps
+    // the flame visual on-screen for BREATH_MIN even after a very quick tap.
+    const firing = inp.fire || quest.breathT > 0;
+    if(firing){
+      const fwd=new THREE.Vector3(1,0,0).applyQuaternion(q);
+      const mouth=dragonG.position.clone().addScaledVector(fwd,4.1)
+        .add(new THREE.Vector3(0,0,.6).applyQuaternion(q));
+      for(let i=0;i<4;i++){
+        const spread=new THREE.Vector3((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6);
+        firePool.emit(mouth,fwd.clone().multiplyScalar(46+Math.random()*10).add(spread),
+          1.0+Math.random()*.3,1.1,4.5,0xfff3b0,0xff5a1f); }
+      fireLight.intensity=60+Math.random()*40;
+    } else fireLight.intensity*=.8;
+
+    spires.forEach((s,si)=>{
+      const aimed = quest.phase==='fire' && si===quest.aimIdx;
+      s.glyph.scale.setScalar(aimed?11.5:10); s.glyph.material.opacity=aimed?1:.78;
+      if(s.heat>0 || s.lit){
+        const rate=s.lit?5:Math.ceil(s.heat*4);
+        for(let i=0;i<rate;i++)
+          spireFire.emit(new THREE.Vector3(s.top[0]+(Math.random()-.5)*1.6,
+            s.top[1]+(Math.random()-.5)*1.6, s.top[2]),
+            new THREE.Vector3((Math.random()-.5)*1.5,(Math.random()-.5)*1.5,5+Math.random()*4),
+            .6+Math.random()*.5,1.4,2.5,lighten(s.heatColor,.55),s.lit?darken(s.heatColor,.4):darken(s.heatColor,.7));
+        s.light.intensity=s.lit?160+Math.sin(t*9)*30:s.heat*80;
+      }
+    });
+
+    const fwd=new THREE.Vector3(1,0,0).applyQuaternion(q);
+    const up=new THREE.Vector3(0,0,1).applyQuaternion(q);
+    const dp=new THREE.Vector3(p[0],p[1],p[2]);
+    const camG=dp.clone().addScaledVector(fwd,-5.2).addScaledVector(up,2.9);
+    const lookG=dp.clone().addScaledVector(fwd,16).addScaledVector(up,.8);
+    const ca=1-Math.exp(-8*dt);
+    camPosS.lerp(g2t(camG.x,camG.y,camG.z),ca);
+    camLookS.lerp(g2t(lookG.x,lookG.y,lookG.z),ca);
+    camera.position.copy(camPosS);
+    camera.up.set(0,1,0).lerp(g2t(up.x,up.y,up.z),.3).normalize();
+    camera.lookAt(camLookS);
+    camera.fov+=((inp.flap&&!sim.grounded?72:66)-camera.fov)*3*dt;
+    camera.updateProjectionMatrix();
+
+    firePool.update(dt); sparkPool.update(dt); spireFire.update(dt);
+    renderer.render(scene,camera);
+  }
+
+  return { render, buildGates, resetGates, clearGate, gates,
+           buildSpires, resetSpires, showSpires, hideSpireGlyphs, spireHeat, spireLit, burst,
+           buildEchoRings, clearEchoRings, celebrate,
+           spires, drawGlyph };
+})();
+
+// ------------------------------------------------------------------ legend
+// screen-fixed answer key — the only place answer text is read; world
+// glyphs (rings/spires) stay color+shape+letter only
+const legend = (() => {
+  const el = $('legend');
+  const chipCache = [];
+  function chipDataURL(idx){
+    if (chipCache[idx]) return chipCache[idx];
+    const S = 96, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    gfx.drawGlyph(cv.getContext('2d'), idx, S, {});
+    return chipCache[idx] = cv.toDataURL();
+  }
+  let rows = [], hiIdx = -1, visible = false;
+  function show(phase){
+    const answers = phase==='gates' ? CFG.gates[quest.gateIdx].answers
+                  : phase==='fire' ? CFG.fire.answers : null;
+    if (!answers){ hide(); return; }
+    el.innerHTML = '';
+    rows = answers.map((text, i) => {
+      const id = ANSWER_IDENT[i];
+      const row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = `<div class="chip" style="background-image:url(${chipDataURL(i)})"></div>`
+        + `<div class="txt">${text}</div>`;
+      el.appendChild(row);
+      return { idx:i, letter:id.letter, shape:id.shape, css:id.css, text, row };
+    });
+    hiIdx = -1; el.style.display = 'block'; visible = true;
+  }
+  function highlight(idx){
+    if (idx === hiIdx) return;
+    if (rows[hiIdx]) rows[hiIdx].row.classList.remove('hi');
+    if (rows[idx]) rows[idx].row.classList.add('hi');
+    hiIdx = idx;
+  }
+  function pulse(){
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+  }
+  function hide(){ el.style.display = 'none'; el.innerHTML = ''; rows = []; hiIdx = -1; visible = false; }
+  function reset(){ hide(); }
+  return { show, hide, reset, highlight, pulse,
+    get rows(){ return rows.map(r => ({idx:r.idx, letter:r.letter, shape:r.shape, css:r.css, text:r.text})); },
+    get visible(){ return visible; }, get hiIdx(){ return hiIdx; } };
+})();
+
+// ------------------------------------------------------------------ narrator
+// speechSynthesis question read-out; opt-in (off until the player turns it
+// on with N); N toggles + persists, Q re-reads
+const narrator = (() => {
+  let enabled = localStorage.getItem('skyvale.narration') === '1';
+  function cancel(){ if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  function speak(text){
+    if (!('speechSynthesis' in window) || !enabled) return;
+    cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  }
+  function toggle(){
+    enabled = !enabled;
+    localStorage.setItem('skyvale.narration', enabled ? '1' : '0');
+    if (!enabled) cancel();
+    hud.toast(enabled, enabled ? 'Narration on' : 'Narration off');
+  }
+  return { speak, cancel, toggle, get enabled(){ return enabled; } };
+})();
+
+// single entry point for "a question just became active": syncs the quest
+// banner, the legend, its pulse cue, and narration — never pauses anything
+function activateQuestion(){
+  if (!started) return;
+  hud.quest();
+  const phase = quest.phase;
+  if (phase === 'gates' || phase === 'fire'){
+    telemetry.beginItem(phase === 'gates' ? 'gate'+quest.gateIdx : 'fire',
+                        phase === 'gates' ? CFG.gates[quest.gateIdx].q : CFG.fire.q);
+    legend.show(phase);
+    legend.pulse();
+    narrator.speak(phase === 'gates' ? CFG.gates[quest.gateIdx].q : CFG.fire.q);
+  } else legend.hide();
+}
+
+// heading-based "which answer is the dragon bearing toward" — read-only on
+// sim, recomputed at 10 Hz; separate signal from quest.burnTarget
+function computeAim(){
+  let candidates;
+  if (quest.phase === 'gates'){
+    const g = gfx.gates[quest.gateIdx];
+    candidates = g ? g.rings.map(r => r.center) : [];
+  } else if (quest.phase === 'fire'){
+    candidates = SPIRES.map(sp => [sp.pos[0], sp.pos[1], sp.height+SPIRE_AIM_Z]);
+  } else { quest.aimIdx = -1; return; }
+  const p = sim.pos, fwd = sim.fwd;
+  let best = -1, bestCos = 0.94;
+  candidates.forEach((c, i) => {
+    const dx=c[0]-p[0], dy=c[1]-p[1], dz=c[2]-p[2];
+    const d = Math.hypot(dx,dy,dz);
+    if (d < 1e-3 || d > 160) return;
+    const cos = (dx*fwd[0]+dy*fwd[1]+dz*fwd[2])/d;
+    if (cos > bestCos){ bestCos = cos; best = i; }
+  });
+  quest.aimIdx = best;
+}
+
+// ------------------------------------------------------------------ main loop
+let acc=0, aimAcc=0, last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt=Math.min((now-last)/1000,.1); last=now;
+  const t=now/1000;
+  const inp=readInput();
+  if(pendingRestart){ pendingRestart=false; sim.reset(); quest.reset();
+    $('msg').style.opacity=0; $('submsg').style.opacity=0; $('toast').style.opacity=0;
+    if(started) activateQuestion(); }
+  acc += dt;
+  while (acc >= DT){ sim.step(inp); quest.step(inp, DT); acc -= DT; }
+  aimAcc += dt;
+  if (aimAcc >= 0.1){ aimAcc -= 0.1; computeAim();
+    telemetry.aimChanged(quest.burnTarget >= 0 ? quest.burnTarget : quest.aimIdx); }
+  legend.highlight(quest.aimIdx);
+  hud.tick(dt);
+  $('stats').innerHTML=`SPEED&nbsp; ${sim.speed.toFixed(0)}<br>ALTITUDE&nbsp; ${Math.max(0,sim.pos[2]-.6).toFixed(0)}`;
+  $('groundhint').style.display=(sim.grounded&&quest.phase!=='done'&&started)?'block':'none';
+  const teachFire = quest.phase==='gates' && inp.fire;
+  $('burnwrap').style.display = (quest.phase==='fire' || teachFire) ? 'block' : 'none';
+  if (teachFire){
+    $('burnlbl').textContent = 'SAVE YOUR FIRE — FLY THROUGH THE RIGHT RING';
+    $('burnfill').style.width = '0%';
+  } else if (quest.phase==='fire'){
+    // always-on fire coach: the player is told the key BEFORE pressing it
+    const maxBurn = Math.max(...quest.burns);
+    if (inp.fire && quest.burnTarget>=0) $('burnlbl').textContent = 'DRAGONFIRE!';
+    else if (inp.fire) $('burnlbl').textContent =
+      quest.fireHint==='far' ? 'TOO FAR — FLY CLOSER TO THE BANNER' : 'AIM AT A BANNER';
+    else $('burnlbl').textContent = quest.aimIdx>=0
+      ? '🔥 TAP F — BURN THIS BANNER!' : 'AIM AT A BANNER, THEN TAP F FOR DRAGONFIRE';
+    $('burnfill').style.width=`${(quest.burnTarget>=0?quest.burns[quest.burnTarget]:maxBurn)*100}%`;
+    $('burnfill').style.background = quest.burnTarget>=0
+      ? ANSWER_IDENT[quest.burnTarget].css : BURNFILL_GRADIENT;
+  }
+  sfx.tick(sim.speed, inp.fire);
+  gfx.render(dt,t,inp);
+}
+
+// shuffle every question's answers (remapping `correct`) so the right
+// answer's letter varies run to run — an all-"A" config can't reach the player
+function shuffleAnswers(q){
+  const idx = q.answers.map((_,i)=>i);
+  for (let i=idx.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [idx[i],idx[j]]=[idx[j],idx[i]]; }
+  q.answers = idx.map(i=>q.answers[i]);
+  q.correct = idx.indexOf(q.correct);
+}
+
+// raise any gate whose answer rings would clip terrain: every ring's lower
+// arc must clear intersecting boxes by 2u (rings are RING_R circles in y-z)
+function clearGateTerrain(){
+  const boxes = [...CLIFFS, PLATEAU, BEACON, ...SPIRES];
+  CFG.gates.forEach((g, gi) => {
+    const gp = GATE_POS[gi % GATE_POS.length], n = g.answers.length;
+    for (let a=0; a<n; a++){
+      const ry = gp[1] + (a-(n-1)/2)*RING_GAP;
+      for (const b of boxes){
+        if (Math.abs(gp[0]-b.pos[0]) > b.size[0]/2 + 1.5) continue;
+        if (ry+RING_R < b.pos[1]-b.size[1]/2 || ry-RING_R > b.pos[1]+b.size[1]/2) continue;
+        gp[2] = Math.max(gp[2], b.height + RING_R + 2);
+      }
+    }
+  });
+}
+
+// boot: try config.json, fall back to embedded questions
+fetch('config.json').then(r=>r.ok?r.json():null).then(cfg=>{
+  if(cfg && cfg.gates && cfg.fire) CFG=cfg;
+}).catch(()=>{}).finally(()=>{
+  CFG.gates.forEach(shuffleAnswers); shuffleAnswers(CFG.fire);
+  clearGateTerrain();
+  if (CFG.passingScore) $('goalpts').textContent = CFG.passingScore;
+  else $('goalline').style.display = 'none';
+  gfx.buildGates(); gfx.buildSpires();
+  quest.reset();
+  requestAnimationFrame(frame);
+});
+
+// debug/testing handle (harmless in normal play)
+window.__dbg = {
+  get sim(){ return sim; }, get quest(){ return quest; }, get cfg(){ return CFG; },
+  answerIdent: ANSWER_IDENT,
+  get aim(){ return quest.aimIdx; },
+  get fireHint(){ return quest.fireHint; },
+  get legend(){ return { visible: legend.visible, rows: legend.rows, highlight: legend.hiIdx }; },
+  get narration(){ return narrator.enabled; },
+  get streak(){ return quest.streak; },
+  get telemetry(){ return telemetry.summary(); },
+  world: { gates: GATE_POS, ringGap: RING_GAP, spires: SPIRES, landing: LANDING },
+};
+</script>
+</body>
+</html>

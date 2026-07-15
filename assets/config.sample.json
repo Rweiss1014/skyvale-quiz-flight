@@ -1,0 +1,31 @@
+{
+  "_readme": "SAMPLE questions — replace with your course content. 'gates' are answered by flying through the ring with the correct answer (2-3 answers each). 'fire' is answered by breathing fire on the correct banner (exactly 3 answers). 'correct' is the zero-based index into 'answers'. 'why' shows as feedback.",
+  "title": "Skyvale: Trial of the Falling Waters",
+  "passingScore": 300,
+  "gates": [
+    {
+      "q": "A learner keeps failing the same quiz. Best first move?",
+      "answers": ["Make the quiz easier", "Review the content design"],
+      "correct": 1,
+      "why": "Repeated failure usually signals a content or practice gap, not a difficulty problem."
+    },
+    {
+      "q": "Feedback works best when it is…",
+      "answers": ["Saved for later", "Only positive", "Immediate & specific"],
+      "correct": 2,
+      "why": "Timely, specific feedback lets learners correct course while context is fresh."
+    },
+    {
+      "q": "Spacing practice over time beats cramming.",
+      "answers": ["True", "False"],
+      "correct": 0,
+      "why": "Spaced retrieval strengthens long-term retention — one of the most replicated findings in learning science."
+    }
+  ],
+  "fire": {
+    "q": "Which measure tells you training actually changed behavior?",
+    "answers": ["Completion rate", "On-the-job application", "Smile-sheet scores"],
+    "correct": 1,
+    "why": "Kirkpatrick Level 3 — transfer to the job — is the real signal; completions and reactions are proxies."
+  }
+}
